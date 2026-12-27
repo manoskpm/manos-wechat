@@ -41,10 +41,10 @@ object Store {
         get() = prefs.getLong("last_update_check", 0L)
         set(v) { prefs.edit().putLong("last_update_check", v).apply() }
 
-    /** 듣기 목소리(Speaker 의 저장 이름). 비어 있으면 아직 안 고름. */
-    var voicePreset: String
-        get() = prefs.getString("voice_preset", "") ?: ""
-        set(v) { prefs.edit().putString("voice_preset", v).apply() }
+    /** 고른 중국어 목소리 이름(폰의 읽어주기 목소리). 비어 있으면 아직 안 고름. */
+    var voiceName: String
+        get() = prefs.getString("voice_name", "") ?: ""
+        set(v) { prefs.edit().putString("voice_name", v).apply() }
 
     var fastIncoming: Boolean
         get() = prefs.getBoolean("fast_incoming", true)

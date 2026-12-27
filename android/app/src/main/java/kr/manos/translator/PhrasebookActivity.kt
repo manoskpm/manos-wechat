@@ -1,0 +1,214 @@
+package kr.manos.translator
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+
+/** 문장집: 상황 고르기 → 문장 고르기 → 빈칸 채우고 중국어 복사. 인터넷·AI 를 쓰지 않음. */
+class PhrasebookActivity : Activity() {
+    private lateinit var title: TextView
+    private lateinit var subtitle: TextView
+    private lateinit var search: EditText
+    private lateinit var list: LinearLayout
+    private lateinit var scroll: ScrollView
+    private lateinit var shade: FrameLayout
+    private var category: Phrasebook.Category? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = FrameLayout(this)
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setBackgroundColor(0xFFEDEDED.toInt())
+
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.VERTICAL
+        head.setBackgroundColor(Colors.GREEN)
+        head.setPadding(dp(16), dp(14), dp(16), dp(14))
+        title = label("", 20f, Colors.WHITE, true)
+        subtitle = label("", 12f, Colors.WHITE)
+        head.addView(title)
+        head.addView(subtitle)
+        col.addView(head, lp(MATCH, WRAP))
+
+        search = EditText(this)
+        search.hint = "🔍 찾기 (예: 납기, 불량)"
+        search.textSize = 14f
+        search.isSingleLine = true
+        search.setPadding(dp(12), dp(10), dp(12), dp(10))
+        search.background = roundBg(Colors.WHITE, dp(10).toFloat())
+        search.addTextChangedListener(watch { render() })
+        val sp = lp(MATCH, WRAP, 10, this)
+        sp.leftMargin = dp(12)
+        sp.rightMargin = dp(12)
+        col.addView(search, sp)
+
+        scroll = ScrollView(this)
+        list = LinearLayout(this)
+        list.orientation = LinearLayout.VERTICAL
+        list.setPadding(dp(12), 0, dp(12), dp(20))
+        scroll.addView(list)
+        col.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        root.addView(col)
+
+        shade = FrameLayout(this)
+        shade.setBackgroundColor(0x66000000)
+        shade.visibility = View.GONE
+        shade.setOnClickListener { closeSheet() }
+        root.addView(shade)
+        setContentView(root)
+        render()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        when {
+            shade.visibility == View.VISIBLE -> closeSheet()
+            search.text.isNotEmpty() -> search.setText("")
+            category != null -> open(null)
+            else -> @Suppress("DEPRECATION") super.onBackPressed()
+        }
+    }
+
+    private fun watch(f: () -> Unit) = object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        override fun afterTextChanged(s: Editable?) = f()
+    }
+
+    private fun open(c: Phrasebook.Category?) {
+        category = c
+        search.setText("")
+        render()
+        scroll.scrollTo(0, 0)
+    }
+
+    private fun render() {
+        list.removeAllViews()
+        val q = search.text.toString().trim()
+        val c = category
+        title.text = c?.name ?: "문장집"
+        subtitle.text = if (c == null) "인터넷 없이 사용할 수 있어요" else "${c.phrases.size}문장"
+        if (q.isNotEmpty()) {
+            val hits = Phrasebook.categories.flatMap { cat ->
+                cat.phrases.filter { (cat.name + it.ko + it.zh).contains(q, ignoreCase = true) }
+            }
+            if (hits.isEmpty()) list.addView(label("찾는 문장이 없어요", 14f, Colors.SUB), lp(MATCH, WRAP, 20, this))
+            hits.forEach { addPhrase(it) }
+        } else if (c != null) {
+            c.phrases.forEach { addPhrase(it) }
+        } else {
+            Phrasebook.categories.forEach { addCategory(it) }
+        }
+    }
+
+    private fun card(): LinearLayout {
+        val v = LinearLayout(this)
+        v.setPadding(dp(14), dp(13), dp(14), dp(13))
+        v.background = roundBg(Colors.WHITE, dp(12).toFloat())
+        return v
+    }
+
+    private fun addCategory(c: Phrasebook.Category) {
+        val row = card()
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.addView(label(c.name, 16f, Colors.TEXT), LinearLayout.LayoutParams(0, WRAP, 1f))
+        row.addView(label("${c.phrases.size}문장 ›", 13f, Colors.SUB))
+        row.setOnClickListener { open(c) }
+        list.addView(row, lp(MATCH, WRAP, 8, this))
+    }
+
+    private fun addPhrase(p: Phrasebook.Phrase) {
+        val box = card()
+        box.orientation = LinearLayout.VERTICAL
+        box.addView(label(p.ko, 13f, Colors.SUB))
+        box.addView(label(p.zh, 17f, Colors.TEXT), lp(MATCH, WRAP, 4, this))
+        box.setOnClickListener { openSheet(p) }
+        list.addView(box, lp(MATCH, WRAP, 8, this))
+    }
+
+    private fun openSheet(p: Phrasebook.Phrase) {
+        val sheet = LinearLayout(this)
+        sheet.orientation = LinearLayout.VERTICAL
+        sheet.setPadding(dp(16), dp(16), dp(16), dp(16))
+        sheet.background = roundBg(Colors.WHITE, dp(18).toFloat())
+        sheet.isClickable = true
+
+        val ko = label("", 13f, Colors.SUB)
+        val zh = label("", 21f, Colors.TEXT)
+        zh.setPadding(dp(12), dp(12), dp(12), dp(12))
+        zh.background = roundBg(Colors.GREEN_BG, dp(10).toFloat())
+        sheet.addView(ko)
+
+        val inputs = LinkedHashMap<String, EditText>()
+        for (slot in Phrasebook.slots(p)) {
+            val row = LinearLayout(this)
+            row.gravity = Gravity.CENTER_VERTICAL
+            val name = if (slot == "불량수량") "불량 수량" else slot
+            row.addView(label(name, 14f, Colors.SUB), LinearLayout.LayoutParams(dp(72), WRAP))
+            val e = EditText(this)
+            e.textSize = 15f
+            e.isSingleLine = true
+            e.inputType = if (slot == "날짜") InputType.TYPE_CLASS_TEXT
+            else InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            if (slot == "날짜") e.hint = "예: 8월 5일 또는 8/5"
+            e.setPadding(dp(12), dp(9), dp(12), dp(9))
+            e.background = roundBg(Colors.GRAY_BG, dp(8).toFloat())
+            row.addView(e, LinearLayout.LayoutParams(0, WRAP, 1f))
+            sheet.addView(row, lp(MATCH, WRAP, 8, this))
+            inputs[slot] = e
+        }
+        sheet.addView(zh, lp(MATCH, WRAP, 10, this))
+
+        fun values() = inputs.mapNotNull { (slot, e) ->
+            Phrasebook.value(slot, e.text.toString())?.let { slot to it }
+        }.toMap()
+
+        fun update() {
+            val v = values()
+            ko.text = Phrasebook.fill(p.ko, v.mapValues { it.value.first })
+            zh.text = Phrasebook.fill(p.zh, v.mapValues { it.value.second })
+        }
+        inputs.values.forEach { it.addTextChangedListener(watch { update() }) }
+        update()
+
+        sheet.addView(pill("중국어 복사", true) {
+            if (values().size < inputs.size) {
+                Toast.makeText(this, "빈칸을 먼저 채워 주세요", Toast.LENGTH_SHORT).show()
+            } else {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("바로통", zh.text.toString()))
+                Toast.makeText(this, "복사했어요. 위챗에 붙여 넣으세요", Toast.LENGTH_SHORT).show()
+                closeSheet()
+            }
+        }, lp(MATCH, WRAP, 10, this))
+
+        val holder = ScrollView(this)
+        holder.addView(sheet)
+        shade.removeAllViews()
+        shade.addView(holder, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM))
+        shade.visibility = View.VISIBLE
+    }
+
+    private fun closeSheet() {
+        currentFocus?.let {
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                .hideSoftInputFromWindow(it.windowToken, 0)
+        }
+        shade.removeAllViews()
+        shade.visibility = View.GONE
+    }
+}

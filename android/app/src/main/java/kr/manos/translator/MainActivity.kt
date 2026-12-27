@@ -44,6 +44,10 @@ class MainActivity : Activity() {
         status.background = roundBg(Colors.GRAY_BG, dp(12).toFloat())
         col.addView(status, lp(MATCH, WRAP, 16, this))
 
+        col.addView(pill("📖 문장집 (인터넷 없이 사용)", true) {
+            startActivity(Intent(this, PhrasebookActivity::class.java))
+        }, lp(MATCH, WRAP, 12, this))
+
         col.addView(label("① API 키", 17f, Colors.TEXT, true), lp(MATCH, WRAP, 22, this))
         keyState = label("", 13f, Colors.SUB)
         col.addView(keyState, lp(MATCH, WRAP, 4, this))

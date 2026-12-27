@@ -108,7 +108,7 @@ class MainActivity : Activity() {
         col.addView(help, lp(MATCH, WRAP, 6, this))
 
         // 처음 한 번만: 문장집 [듣기] 목소리를 고름
-        if (savedInstanceState == null) speaker.chooseIfNeeded()
+        if (Store.voiceGender.isEmpty() && savedInstanceState == null) speaker.choose()
     }
 
     override fun onDestroy() {

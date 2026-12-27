@@ -6,7 +6,7 @@ from app.translator import Translator, build_request
 
 
 def test_build_request_shape():
-    req = build_request(cfg=DEFAULTS, user_instructions="회사명은 구름콩방", vendor="老王",
+    req = build_request(cfg=dict(DEFAULTS, fast_reply=False), user_instructions="회사명은 구름콩방", vendor="老王",
                         history=[{"side": "in", "zh": "你好", "ko": "안녕하세요"}],
                         direction="out", text="샘플 보내주세요", tone="firm")
     assert req["model"] == "claude-sonnet-5-5"
@@ -54,4 +54,4 @@ def test_incoming_uses_fast_model_and_short_history():
     assert slow["model"] == "claude-sonnet-5-5"
     out = build_request(cfg=DEFAULTS, user_instructions="", vendor="老王", history=hist,
                         direction="out", text="샘플", tone="polite")
-    assert out["model"] == "claude-sonnet-5-5"     # 보낼 문장은 기본 AI 그대로
+    assert out["model"] == "claude-haiku-5-5"      # 보낼 문장도 빠른 AI 가 기본 (대표 결정)

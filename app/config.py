@@ -48,7 +48,7 @@ DEFAULTS = {
     # 받은 업체 글 번역만 빠른 AI 로 (보낼 문장 후보·속뜻 풀이는 기본 AI 그대로). ⚙ 설정에서 끄고 켬
     "fast_incoming": True,
     "fast_model": "claude-haiku-5-5",
-    "fast_outgoing": False,   # 답장 후보도 빠른 AI (비교용)
+    "fast_reply": True,   # 답장 후보도 빠른 AI (대표 결정, ⚙ 설정에서 끔)
     # 일하는 분야 (None = 아직 안 골랐음 → 처음 켤 때 물어봄). 분야별 단어장을 번역에 함께 알려 줌
     "fields": None,
     # 위안→원 환율 (직접 넣음. 없으면 환산 안 보임)

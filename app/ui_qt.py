@@ -688,9 +688,9 @@ class Panel(QWidget):
         fast = QAction("빠른 번역 (받은 업체 글)", m, checkable=True, checked=self.cfg.get("fast_incoming", True))
         fast.toggled.connect(lambda v: self._save_toggle("fast_incoming", v))
         m.addAction(fast)
-        fast_out = QAction("답장 후보도 빠른 AI (비교용)", m, checkable=True,
-                           checked=self.cfg.get("fast_outgoing", False))
-        fast_out.toggled.connect(lambda v: self._save_toggle("fast_outgoing", v))
+        fast_out = QAction("빠른 답장 (보낼 문장 후보)", m, checkable=True,
+                           checked=self.cfg.get("fast_reply", True))
+        fast_out.toggled.connect(lambda v: self._save_toggle("fast_reply", v))
         m.addAction(fast_out)
         dock = QAction("위챗 옆에 붙기", m, checkable=True, checked=self.cfg.get("dock", True))
         dock.toggled.connect(lambda v: self._save_toggle("dock", v))
@@ -1233,7 +1233,7 @@ class Panel(QWidget):
                             raise
                         self._write_log(f"빠른 답장 실패 → 기본 AI 로: {e}")
                         data = self.translator.run(build_request(
-                            cfg=dict(self.cfg, fast_outgoing=False), user_instructions=C.load_user_instructions(),
+                            cfg=dict(self.cfg, fast_reply=False), user_instructions=C.load_user_instructions(),
                             vendor=vendor, history=history, direction=direction, text=text, tone=tone,
                             learned=self.learned, examples=examples))
                     except Exception:   # 흘려 받기가 안 되는 환경이면 한 번에 받기

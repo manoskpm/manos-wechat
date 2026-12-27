@@ -70,9 +70,9 @@ def build_request(*, cfg: dict, user_instructions: str, vendor: str, history: li
     terms = glossary.relevant(cfg.get("fields"), text, direction, learned=learned)
     if terms:   # 이 글에 나온 단어만 골라 알려 줌 (번역이 일관되고 정확해짐)
         user_content += f"\n\n용어집 (이 글에 나온 단어는 아래 뜻으로 쓴다): {terms}"
-    fast_out = direction == "out" and cfg.get("fast_outgoing", False)   # 비교용 설정, 기본은 꺼짐
+    fast_out = direction == "out" and cfg.get("fast_reply", True)   # 기본 켜짐, ⚙ 설정에서 끌 수 있음
     if fast_out or (direction == "in" and cfg.get("fast_incoming", True)):
-        # 받은 업체 글 번역(설정을 켜면 답장 후보도)은 빠른 AI 로: 생각 단계 없이 바로 답함 (빠른 AI 는 서버 대체 기능이 없어서 그 설정은 뺌)
+        # 받은 업체 글 번역과 답장 후보는 빠른 AI 로: 생각 단계 없이 바로 답함 (빠른 AI 는 서버 대체 기능이 없어서 그 설정은 뺌)
         return {
             "model": cfg.get("fast_model", "claude-haiku-5-5"),
             "max_tokens": 4000 if fast_out else 2000,

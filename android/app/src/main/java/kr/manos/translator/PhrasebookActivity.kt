@@ -4,7 +4,9 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -16,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import java.util.Locale
 
 /** 문장집: 상황 고르기 → 문장 고르기 → 빈칸 채우고 중국어 복사. 인터넷·AI 를 쓰지 않음. */
 class PhrasebookActivity : Activity() {
@@ -31,6 +34,8 @@ class PhrasebookActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var shade: FrameLayout
     private var category: Phrasebook.Category? = null
+    private var tts: TextToSpeech? = null
+    private var ttsStatus: Int? = null   // null = 준비 중
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +81,50 @@ class PhrasebookActivity : Activity() {
         root.addView(shade)
         setContentView(root)
         render()
+        tts = TextToSpeech(this) { ttsStatus = it }
+    }
+
+    override fun onStop() {
+        tts?.stop()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown()
+        tts = null
+        super.onDestroy()
+    }
+
+    /** 폰의 읽어주기 기능으로 중국어를 읽음 (AI 안 씀). 음성 데이터가 없으면 설치 화면을 안내. */
+    private fun speak(text: String) {
+        val t = tts
+        val status = ttsStatus
+        if (t == null || status == null) {
+            Toast.makeText(this, "소리를 준비 중이에요. 잠시 후 다시 눌러 주세요", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val lang = if (status == TextToSpeech.SUCCESS) t.setLanguage(Locale.SIMPLIFIED_CHINESE)
+        else TextToSpeech.LANG_NOT_SUPPORTED
+        if (lang == TextToSpeech.LANG_MISSING_DATA || lang == TextToSpeech.LANG_NOT_SUPPORTED) {
+            Toast.makeText(this, "폰에 중국어 음성이 없어요. 열리는 화면에서 중국어(중국)를 설치해 주세요", Toast.LENGTH_LONG).show()
+            try {
+                startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
+            } catch (e: Exception) {
+                Toast.makeText(this, "폰 설정에서 '글자 읽어주기(TTS)'를 찾아 중국어를 설치해 주세요", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        // 인터넷 없이 되는 중국어 목소리가 있으면 그것을 씀 (출장 대비)
+        try {
+            t.voices?.firstOrNull {
+                it.locale.language == "zh" && it.locale.country == "CN" && !it.isNetworkConnectionRequired &&
+                    !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+            }?.let { t.voice = it }
+        } catch (e: Exception) { }
+        t.setSpeechRate(0.85f)
+        if (t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "phrase") == TextToSpeech.ERROR) {
+            Toast.makeText(this, "소리를 내지 못했어요. 폰 설정의 '글자 읽어주기'를 확인해 주세요", Toast.LENGTH_LONG).show()
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -190,6 +239,14 @@ class PhrasebookActivity : Activity() {
         inputs.values.forEach { it.addTextChangedListener(watch { update() }) }
         update()
 
+        sheet.addView(pill("🔊 듣기", false) {
+            if (values().size < inputs.size) {
+                Toast.makeText(this, "빈칸을 먼저 채워 주세요", Toast.LENGTH_SHORT).show()
+            } else {
+                speak(zh.text.toString())
+            }
+        }, lp(MATCH, WRAP, 10, this))
+
         sheet.addView(pill("중국어 복사", true) {
             if (values().size < inputs.size) {
                 Toast.makeText(this, "빈칸을 먼저 채워 주세요", Toast.LENGTH_SHORT).show()
@@ -214,6 +271,7 @@ class PhrasebookActivity : Activity() {
             (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
                 .hideSoftInputFromWindow(it.windowToken, 0)
         }
+        tts?.stop()
         shade.removeAllViews()
         shade.visibility = View.GONE
     }

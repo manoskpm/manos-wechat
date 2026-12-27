@@ -70,11 +70,12 @@ def build_request(*, cfg: dict, user_instructions: str, vendor: str, history: li
     terms = glossary.relevant(cfg.get("fields"), text, direction, learned=learned)
     if terms:   # 이 글에 나온 단어만 골라 알려 줌 (번역이 일관되고 정확해짐)
         user_content += f"\n\n용어집 (이 글에 나온 단어는 아래 뜻으로 쓴다): {terms}"
-    if direction == "in" and cfg.get("fast_incoming", True):
-        # 받은 업체 글 번역은 빠른 AI 로: 생각 단계 없이 바로 답함 (빠른 AI 는 서버 대체 기능이 없어서 그 설정은 뺌)
+    fast_out = direction == "out" and cfg.get("fast_outgoing", False)   # 비교용 설정, 기본은 꺼짐
+    if fast_out or (direction == "in" and cfg.get("fast_incoming", True)):
+        # 받은 업체 글 번역(설정을 켜면 답장 후보도)은 빠른 AI 로: 생각 단계 없이 바로 답함 (빠른 AI 는 서버 대체 기능이 없어서 그 설정은 뺌)
         return {
             "model": cfg.get("fast_model", "claude-haiku-5-5"),
-            "max_tokens": 2000,
+            "max_tokens": 4000 if fast_out else 2000,
             "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             "messages": [{"role": "user", "content": user_content}],
             "thinking": {"type": "disabled"},
@@ -135,8 +136,11 @@ def _kind(request: dict) -> str:
 
 def _record_cost(request: dict, resp) -> None:
     try:
-        cost.record(_kind(request), getattr(resp, "model", None) or request.get("model", ""),
-                    getattr(resp, "usage", None))
+        kind = _kind(request)
+        model = getattr(resp, "model", None) or request.get("model", "")
+        if kind == "out" and "haiku" in str(model):   # 비교할 수 있게 빠른 AI 답장은 따로
+            kind = "out_fast"
+        cost.record(kind, model, getattr(resp, "usage", None))
     except Exception:   # 비용 기록 때문에 번역이 실패하면 안 됨
         pass
 

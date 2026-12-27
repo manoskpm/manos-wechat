@@ -28,3 +28,10 @@ def test_kind_is_read_from_request():
         req = build_request(cfg={}, user_instructions="", vendor="", history=[], direction=direction, text="你好")
         assert _kind(req) == direction
     assert _kind(build_title_request({}, b"x")) == "title"
+
+
+def test_fast_reply_setting():
+    args = dict(user_instructions="", vendor="", history=[], direction="out", text="안녕하세요")
+    assert build_request(cfg={}, **args)["model"] == "claude-sonnet-5-5"
+    req = build_request(cfg={"fast_outgoing": True}, **args)
+    assert req["model"] == "claude-haiku-5-5" and _kind(req) == "out"

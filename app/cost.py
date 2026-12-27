@@ -13,7 +13,7 @@ PRICES = {
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
     "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
 }
-KINDS = {"in": "받은 글 번역", "out": "답장 후보 만들기", "intent": "속뜻 풀이", "summary": "대화 정리",
+KINDS = {"in": "받은 글 번역", "out": "답장 후보 만들기", "out_fast": "답장 후보 (빠른 AI)", "intent": "속뜻 풀이", "summary": "대화 정리",
          "title": "대화방 이름 읽기"}
 WON_PER_USD = 1400   # 원화 표시는 가정 환율
 

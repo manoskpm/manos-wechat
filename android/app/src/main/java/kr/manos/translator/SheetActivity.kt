@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
@@ -81,6 +82,14 @@ class SheetActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         val t = label(title, 12f, Colors.SUB)
         row.addView(t, LinearLayout.LayoutParams(0, WRAP, 1f))
+        // 위챗을 보던 채로 문장집 열기 (AI·인터넷을 쓰지 않음)
+        val book = label("📖 문장집", 14f, 0xFF07A050.toInt(), true)
+        book.setPadding(dp(12), dp(4), dp(8), dp(4))
+        book.setOnClickListener {
+            startActivity(Intent(this, PhrasebookActivity::class.java).putExtra(PhrasebookActivity.EXTRA_FROM_BUBBLE, true))
+            finish()
+        }
+        row.addView(book, LinearLayout.LayoutParams(WRAP, WRAP))
         val x = label("✕", 16f, Colors.SUB)
         x.setPadding(dp(12), 0, 0, 0)
         x.setOnClickListener { finish() }

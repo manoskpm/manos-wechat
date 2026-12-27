@@ -19,6 +19,11 @@ import android.widget.Toast
 
 /** 문장집: 상황 고르기 → 문장 고르기 → 빈칸 채우고 중국어 복사. 인터넷·AI 를 쓰지 않음. */
 class PhrasebookActivity : Activity() {
+    companion object {
+        /** 초록 버튼에서 열었으면 복사한 뒤 닫아서 바로 위챗으로 돌아감. */
+        const val EXTRA_FROM_BUBBLE = "fromBubble"
+    }
+
     private lateinit var title: TextView
     private lateinit var subtitle: TextView
     private lateinit var search: EditText
@@ -193,6 +198,7 @@ class PhrasebookActivity : Activity() {
                 cm.setPrimaryClip(ClipData.newPlainText("바로통", zh.text.toString()))
                 Toast.makeText(this, "복사했어요. 위챗에 붙여 넣으세요", Toast.LENGTH_SHORT).show()
                 closeSheet()
+                if (intent.getBooleanExtra(EXTRA_FROM_BUBBLE, false)) finish()
             }
         }, lp(MATCH, WRAP, 10, this))
 

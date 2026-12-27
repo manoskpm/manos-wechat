@@ -6,7 +6,7 @@ import json
 
 import anthropic
 
-from . import glossary
+from . import cost, glossary
 from .prompts import INCOMING_SCHEMA, INTENT_SCHEMA, OUTGOING_SCHEMA, SUMMARY_SCHEMA, SYSTEM_PROMPT, TONES
 
 # 안전 분류기가 요청을 거절하면 서버가 알아서 다른 모델로 다시 처리하게 하는 기능
@@ -123,6 +123,24 @@ def partial_options(text: str) -> list:
     return out
 
 
+def _kind(request: dict) -> str:
+    """비용 기록용: 요청의 답 형식을 보고 어떤 작업인지 가림."""
+    schema = request.get("output_config", {}).get("format", {}).get("schema")
+    for kind, s in (("in", INCOMING_SCHEMA), ("intent", INTENT_SCHEMA), ("summary", SUMMARY_SCHEMA),
+                    ("out", OUTGOING_SCHEMA)):
+        if schema is s:
+            return kind
+    return "title"
+
+
+def _record_cost(request: dict, resp) -> None:
+    try:
+        cost.record(_kind(request), getattr(resp, "model", None) or request.get("model", ""),
+                    getattr(resp, "usage", None))
+    except Exception:   # 비용 기록 때문에 번역이 실패하면 안 됨
+        pass
+
+
 class Translator:
     def __init__(self, api_key: str):
         self.client = anthropic.Anthropic(api_key=api_key, timeout=60.0, max_retries=2)
@@ -150,6 +168,7 @@ class Translator:
         except anthropic.APIConnectionError as e:
             raise TranslateError("인터넷 연결을 확인해 주세요.") from e
 
+        _record_cost(request, resp)   # 거절·잘림도 요금은 나가므로 먼저 기록
         if resp.stop_reason == "refusal":
             raise TranslateError("이 메시지는 AI가 처리를 거절했습니다. 표현을 바꿔 다시 시도해 주세요.")
         if resp.stop_reason == "max_tokens":
@@ -183,7 +202,9 @@ def build_title_request(cfg: dict, png: bytes) -> dict:
 
 
 def read_title(translator: "Translator", cfg: dict, png: bytes) -> str:
-    resp = translator.client.beta.messages.create(**build_title_request(cfg, png))
+    request = build_title_request(cfg, png)
+    resp = translator.client.beta.messages.create(**request)
+    _record_cost(request, resp)
     if resp.stop_reason == "refusal":
         return ""
     text = next((b.text for b in resp.content if b.type == "text"), "").strip().strip('"\'「」')

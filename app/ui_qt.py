@@ -19,7 +19,7 @@ from PySide6.QtGui import QAction, QColor, QFont, QGuiApplication, QIcon
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QLayout,
                                QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
 
-from . import config as C
+from . import config as C, cost
 from . import checks, glossary, shortcuts, updater, win_window
 from .sentence_tpl import apply_template, make_template
 from .chat_parser import CJK_RE, is_chinese_text, memory_key, normalize, similar
@@ -680,6 +680,7 @@ class Panel(QWidget):
         m = QMenu(self)
         m.addAction(f"업데이트 확인 (지금 v{VERSION})", self._manual_update)
         m.addAction(self._status_text()).setEnabled(False)
+        m.addAction("AI 비용 보기 (1건당 얼마)", lambda: self._info("AI 비용", cost.report()))
         m.addSeparator()
         auto = QAction("자동 읽기", m, checkable=True, checked=self.cfg.get("auto_read", True))
         auto.toggled.connect(lambda v: self._save_toggle("auto_read", v))

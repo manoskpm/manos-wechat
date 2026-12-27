@@ -25,10 +25,12 @@ class MainActivity : Activity() {
     private lateinit var keyInput: EditText
     private lateinit var testResult: TextView
     private lateinit var updateText: TextView
+    private lateinit var speaker: Speaker
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.init(this)
+        speaker = Speaker(this)
         val scroll = ScrollView(this)
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
@@ -104,6 +106,14 @@ class MainActivity : Activity() {
         )
         help.setLineSpacing(0f, 1.25f)
         col.addView(help, lp(MATCH, WRAP, 6, this))
+
+        // 처음 한 번만: 문장집 [듣기] 목소리를 고름
+        if (Store.voiceGender.isEmpty() && savedInstanceState == null) speaker.choose()
+    }
+
+    override fun onDestroy() {
+        speaker.shutdown()
+        super.onDestroy()
     }
 
     override fun onResume() {

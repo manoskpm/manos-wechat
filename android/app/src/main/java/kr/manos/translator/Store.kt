@@ -41,6 +41,11 @@ object Store {
         get() = prefs.getLong("last_update_check", 0L)
         set(v) { prefs.edit().putLong("last_update_check", v).apply() }
 
+    /** 듣기 목소리: "male" / "female", 비어 있으면 아직 안 고름. */
+    var voiceGender: String
+        get() = prefs.getString("voice_gender", "") ?: ""
+        set(v) { prefs.edit().putString("voice_gender", v).apply() }
+
     var fastIncoming: Boolean
         get() = prefs.getBoolean("fast_incoming", true)
         set(v) { prefs.edit().putBoolean("fast_incoming", v).apply() }
